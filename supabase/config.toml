@@ -1,0 +1,6 @@
+project_id = "ynwurzuejnmcreappvzo"
+
+[functions.send-email]
+# Called anonymously right after an online booking; the function checks
+# a per-booking token itself, and checks for an admin login for invoices.
+verify_jwt = false
