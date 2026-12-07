@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { Icd10Input } from "@/components/CodeInputs";
+import { COMMON_SCHEMES, useSchemeTariffs } from "@/lib/codes";
 import type { PaymentStatus } from "@/lib/invoices";
 import { STATUS_LABELS, type AppointmentStatus, type Client } from "@/lib/types";
 
@@ -73,7 +76,7 @@ export function ClientFields({ client }: { client?: Client }) {
 
       <fieldset className="grid gap-4 sm:grid-cols-2">
         <legend className="mb-2 font-semibold text-slate-900">Medical aid</legend>
-        <Field label="Scheme (e.g. Discovery Health)" name="medical_aid_name" defaultValue={v("medical_aid_name")} />
+        <SchemeField defaultValue={v("medical_aid_name")} />
         <Field label="Plan / option" name="medical_aid_plan" defaultValue={v("medical_aid_plan")} />
         <Field label="Membership number" name="medical_aid_number" defaultValue={v("medical_aid_number")} />
         <Field label="Dependant code" name="dependant_code" defaultValue={v("dependant_code")} />
@@ -83,7 +86,7 @@ export function ClientFields({ client }: { client?: Client }) {
 
       <fieldset className="grid gap-4 sm:grid-cols-2">
         <legend className="mb-2 font-semibold text-slate-900">Clinical</legend>
-        <Field label="Default ICD-10 code(s), comma-separated" name="default_icd10" defaultValue={v("default_icd10")} />
+        <DefaultIcdField defaultValue={v("default_icd10")} />
         <Field label="Referring doctor" name="referring_doctor" defaultValue={v("referring_doctor")} />
         <div className="sm:col-span-2">
           <label className="label" htmlFor="notes">
@@ -92,6 +95,37 @@ export function ClientFields({ client }: { client?: Client }) {
           <textarea id="notes" name="notes" rows={3} className="input" defaultValue={v("notes")} />
         </div>
       </fieldset>
+    </div>
+  );
+}
+
+function DefaultIcdField({ defaultValue }: { defaultValue: string }) {
+  const [value, setValue] = useState(defaultValue);
+  return (
+    <div>
+      <label className="label" htmlFor="default_icd10">
+        Default ICD-10 code(s)
+      </label>
+      <Icd10Input id="default_icd10" name="default_icd10" value={value} onChange={setValue} />
+    </div>
+  );
+}
+
+/** Scheme name with suggestions, so it matches the names used in the scheme rate list. */
+function SchemeField({ defaultValue }: { defaultValue: string }) {
+  const rates = useSchemeTariffs();
+  const names = [...new Set([...(rates.data ?? []).map((r) => r.scheme), ...COMMON_SCHEMES])].sort();
+  return (
+    <div>
+      <label className="label" htmlFor="medical_aid_name">
+        Scheme
+      </label>
+      <input id="medical_aid_name" name="medical_aid_name" className="input" list="scheme-names" defaultValue={defaultValue} />
+      <datalist id="scheme-names">
+        {names.map((n) => (
+          <option key={n} value={n} />
+        ))}
+      </datalist>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Loading } from "@/components/AdminLayout";
 import { Field, formValues } from "@/components/ui";
+import { useTariffCodes } from "@/lib/codes";
 import { useRun, useTitle } from "@/lib/feedback";
 import { centsToInput, formatMoney, parseMoney } from "@/lib/money";
 import { useSessionTypes, useSettings, useWorkingHours } from "@/lib/queries";
@@ -209,6 +210,7 @@ function InvoiceCard({ invoice: i }: { invoice: Settings["invoice"] }) {
           prefix: v.prefix,
           nextNumber: Math.max(1, Math.round(Number(v.nextNumber) || 1)),
           paymentTermsDays: Math.max(0, Math.round(Number(v.paymentTermsDays) || 0)),
+          useSchemeRates: i.useSchemeRates,
         }),
       "Invoice settings saved.",
     );
@@ -229,11 +231,12 @@ function InvoiceCard({ invoice: i }: { invoice: Settings["invoice"] }) {
 }
 
 function SessionTypesCard({ types }: { types: SessionType[] }) {
+  const tariffs = useTariffCodes();
   return (
     <section className="card space-y-4">
       <h2>Session types &amp; prices</h2>
       <p className="-mt-3 text-sm text-slate-500">
-        Tariff code and price are copied onto invoices. Untick &ldquo;Online&rdquo; to hide a type from the booking page.
+        Tariff code and price are copied onto invoices (manage codes and medical aid rates under Codes &amp; tariffs). Untick &ldquo;Online&rdquo; to hide a type from the booking page.
       </p>
       <div className="hidden grid-cols-12 gap-2 px-1 text-xs font-semibold text-slate-500 uppercase lg:grid">
         <div className="col-span-3">Name</div>
@@ -247,6 +250,13 @@ function SessionTypesCard({ types }: { types: SessionType[] }) {
       {types.map((t) => (
         <SessionTypeRow key={`${t.id}-${t.name}-${t.price_cents}-${t.active}`} type={t} />
       ))}
+      <datalist id="session-tariff-codes">
+        {tariffs.data?.map((c) => (
+          <option key={c.code} value={c.code}>
+            {c.description}
+          </option>
+        ))}
+      </datalist>
       <div className="border-t border-slate-200 pt-4">
         <h3 className="mb-2 text-sm font-semibold">Add a session type</h3>
         <SessionTypeRow />
@@ -288,7 +298,7 @@ function SessionTypeRow({ type: t }: { type?: SessionType }) {
       <input name="description" className="input col-span-2 lg:col-span-3" placeholder="Description" defaultValue={t?.description} />
       <input name="duration_min" type="number" min={5} className="input" placeholder="Min" defaultValue={t?.duration_min ?? 60} />
       <input name="price" className="input" inputMode="decimal" placeholder="0.00" defaultValue={t ? centsToInput(t.price_cents) : ""} />
-      <input name="tariff_code" className="input" placeholder="Code" defaultValue={t?.tariff_code} />
+      <input name="tariff_code" className="input" placeholder="Code" list="session-tariff-codes" defaultValue={t?.tariff_code} />
       <input name="sort_order" type="number" className="input" defaultValue={t?.sort_order ?? 0} />
       <div className="col-span-2 flex flex-wrap items-center gap-3 text-sm">
         <label className="flex items-center gap-1">

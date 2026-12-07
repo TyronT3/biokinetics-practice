@@ -6,6 +6,18 @@ It's a static React site hosted on GitHub Pages, with Supabase providing the dat
 - **Clients** use the booking page (`/#/`). They pick a session type, see open and taken times for the week, and book. Bookings are confirmed straight away.
 - **The practitioner** signs in at `/#/admin` to see the dashboard, calendar, clients and medical aid details, invoices (PDF, email, payments) and settings.
 
+## Codes and tariffs
+
+- **ICD-10:** the full South African ICD-10 Master Industry Table (NDoH, 2021; 41,008 codes) is loaded into
+  `icd10_codes`. ICD-10 fields search by code or by words in the description, show the official description,
+  and flag codes medical aids reject: headings that aren't billable, codes that can't be the primary
+  diagnosis, and retired codes. Issuing an invoice with such codes asks for confirmation first.
+  The source is [health.gov.za/icd-10-master-industry-table](https://health.gov.za/icd-10-master-industry-table).
+- **Tariff codes** (Admin → Codes & tariffs) hold her procedure codes and her own rate. They can be entered
+  one by one or uploaded as CSV (`code, description, price`).
+- **Medical aid rates** are per scheme and year, entered or uploaded as CSV. With "Price invoices at medical aid
+  rates" switched on, sessions are invoiced at the client's scheme rate when one is on file.
+
 ## How it fits together
 
 | Piece | Where |

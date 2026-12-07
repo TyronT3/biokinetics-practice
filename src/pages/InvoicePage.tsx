@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Loading } from "@/components/AdminLayout";
+import { Icd10Input, TariffInput } from "@/components/CodeInputs";
+import { icdProblem, priceFor, splitIcd, type Icd10, type TariffCode } from "@/lib/codes";
 import { formValues, PaymentBadge } from "@/components/ui";
 import { useRun, useTitle } from "@/lib/feedback";
 import { invoiceLabel, lineTotal, loadInvoice, type FullInvoice } from "@/lib/invoices";
@@ -78,6 +80,17 @@ function DraftEditor({ inv }: { inv: FullInvoice }) {
 
   const update = (key: number, patch: Partial<EditLine>) =>
     setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
+
+  // Picking a known tariff code fills in its description and the right price for this client's scheme.
+  const pickTariff = async (key: number, t: TariffCode) => {
+    if (t.description) update(key, { description: t.description });
+    try {
+      const price = await priceFor(t.code, inv.client.medical_aid_name);
+      if (price !== null) update(key, { unit_price: centsToInput(price) });
+    } catch {
+      update(key, { unit_price: centsToInput(t.default_price_cents) });
+    }
+  };
   const addLine = () =>
     setLines((ls) => [
       ...ls,
@@ -95,8 +108,32 @@ function DraftEditor({ inv }: { inv: FullInvoice }) {
 
   const total = lines.reduce((s, l) => s + (parseMoney(l.unit_price) ?? 0) * (Number(l.quantity) || 0), 0);
 
+  /** ICD-10 problems a medical aid would reject the claim for. */
+  async function codeWarnings(): Promise<string[]> {
+    const all = lines.flatMap((l) => splitIcd(l.icd10));
+    const rows = all.length
+      ? (must(await supabase.from("icd10_codes").select("*").in("code", [...new Set(all)])) as Icd10[])
+      : [];
+    const byCode = Object.fromEntries(rows.map((r) => [r.code, r]));
+    return lines.flatMap((l, i) => {
+      const codes = splitIcd(l.icd10);
+      if (codes.length === 0) return [`Line ${i + 1}: no ICD-10 code`];
+      return codes
+        .map((c, j) => icdProblem(c, byCode[c], j === 0))
+        .filter((p): p is string => !!p)
+        .map((p) => `Line ${i + 1}: ${p}`);
+    });
+  }
+
   async function submit(form: HTMLFormElement, issue: boolean) {
     const v = formValues(form);
+    if (issue) {
+      const warnings = await codeWarnings().catch(() => []);
+      const message = ["Medical aids may reject this invoice:", "", ...warnings, "", "Issue it anyway?"].join("\n");
+      if (warnings.length && !confirm(message)) {
+        return;
+      }
+    }
     await run(
       async () => {
         if (!isDate(v.issue_date) || !isDate(v.due_date)) throw new Error("Enter valid invoice and due dates.");
@@ -164,12 +201,12 @@ function DraftEditor({ inv }: { inv: FullInvoice }) {
       </section>
 
       <section className="card overflow-x-auto p-0">
-        <table className="table min-w-[900px]">
+        <table className="table min-w-[1100px]">
           <thead>
             <tr>
               <th className="w-36">Date</th>
               <th className="w-28">Tariff code</th>
-              <th className="w-32">ICD-10</th>
+              <th className="w-64">ICD-10</th>
               <th>Description</th>
               <th className="w-20">Qty</th>
               <th className="w-32">Unit price (R)</th>
@@ -184,15 +221,14 @@ function DraftEditor({ inv }: { inv: FullInvoice }) {
                   <input type="date" className="input" value={l.service_date} onChange={(e) => update(l.key, { service_date: e.target.value })} />
                 </td>
                 <td>
-                  <input className="input" value={l.tariff_code} onChange={(e) => update(l.key, { tariff_code: e.target.value })} />
+                  <TariffInput
+                    value={l.tariff_code}
+                    onChange={(v) => update(l.key, { tariff_code: v })}
+                    onPick={(t) => pickTariff(l.key, t)}
+                  />
                 </td>
                 <td>
-                  <input
-                    className="input"
-                    placeholder="e.g. M54.5"
-                    value={l.icd10}
-                    onChange={(e) => update(l.key, { icd10: e.target.value })}
-                  />
+                  <Icd10Input value={l.icd10} onChange={(v) => update(l.key, { icd10: v })} placeholder="Code or words" />
                 </td>
                 <td>
                   <input className="input" value={l.description} onChange={(e) => update(l.key, { description: e.target.value })} />

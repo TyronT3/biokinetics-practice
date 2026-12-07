@@ -14,6 +14,7 @@ const Dashboard = lazy(() => import("./pages/Dashboard"));
 const InvoicePage = lazy(() => import("./pages/InvoicePage"));
 const InvoicesPage = lazy(() => import("./pages/InvoicesPage"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
+const CodesPage = lazy(() => import("./pages/CodesPage"));
 
 export default function App() {
   if (!supabaseConfigured) {
@@ -40,6 +41,7 @@ export default function App() {
           <Route path="clients/:id" element={<ClientPage />} />
           <Route path="invoices" element={<InvoicesPage />} />
           <Route path="invoices/:id" element={<InvoicePage />} />
+          <Route path="codes" element={<CodesPage />} />
           <Route path="settings" element={<SettingsPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

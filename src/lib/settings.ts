@@ -34,6 +34,8 @@ export type InvoiceSettings = {
   prefix: string;
   nextNumber: number;
   paymentTermsDays: number;
+  /** Price lines at the client's medical scheme rate when one is on file. */
+  useSchemeRates: boolean;
 };
 
 export type Settings = {
@@ -70,6 +72,7 @@ export const DEFAULT_SETTINGS: Settings = {
     prefix: "INV-",
     nextNumber: 1,
     paymentTermsDays: 30,
+    useSchemeRates: false,
   },
 };
 
