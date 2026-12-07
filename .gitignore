@@ -4,3 +4,6 @@ dist/
 .env*.local
 .env
 supabase/.temp/
+
+# Local design mockups (contain the client's photos, logo and testimonials)
+website-mockup/

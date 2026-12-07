@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
 import { Field, formValues } from "@/components/ui";
 import { useTitle } from "@/lib/feedback";
 import { formatMoney } from "@/lib/money";
@@ -16,7 +17,28 @@ type PublicInfo = {
 type Slot = { start: string; end: string; available: boolean };
 type Booked = { id: number; token: string; start: string; session: string };
 
+/**
+ * ?embed=1 renders just the booking steps (no header/footer, transparent background) for use
+ * in an iframe on the practice website, and reports its height so the iframe can fit it.
+ */
+function useEmbedMode(): boolean {
+  const [params] = useSearchParams();
+  const embed = params.get("embed") === "1";
+  useEffect(() => {
+    if (!embed) return;
+    document.documentElement.classList.add("embed");
+    const send = () =>
+      window.parent.postMessage({ type: "booking-height", height: document.documentElement.scrollHeight }, "*");
+    const observer = new ResizeObserver(send);
+    observer.observe(document.body);
+    send();
+    return () => observer.disconnect();
+  }, [embed]);
+  return embed;
+}
+
 export default function BookPage() {
+  const embed = useEmbedMode();
   const info = useQuery({
     queryKey: ["public_info"],
     queryFn: async () => must(await supabase.rpc("get_public_info")) as PublicInfo,
@@ -33,6 +55,20 @@ export default function BookPage() {
   }
   const { practice, booking, today, sessionTypes } = info.data;
 
+  const flow =
+    sessionTypes.length === 0 ? (
+      <div className="card">Online booking is not available at the moment. Please contact the practice.</div>
+    ) : (
+      <BookingFlow
+        types={sessionTypes}
+        intro={booking.intro ?? ""}
+        firstWeek={startOfWeek(today)}
+        lastWeek={startOfWeek(addDays(today, booking.maxDaysAhead ?? 60))}
+      />
+    );
+
+  if (embed) return <main className="p-1">{flow}</main>;
+
   return (
     <main className="mx-auto max-w-5xl px-4 py-8">
       <header className="mb-6">
@@ -41,16 +77,7 @@ export default function BookPage() {
         {practice.address && <p className="text-sm text-slate-500">{practice.address.replace(/\n/g, ", ")}</p>}
       </header>
 
-      {sessionTypes.length === 0 ? (
-        <div className="card">Online booking is not available at the moment. Please contact the practice.</div>
-      ) : (
-        <BookingFlow
-          types={sessionTypes}
-          intro={booking.intro ?? ""}
-          firstWeek={startOfWeek(today)}
-          lastWeek={startOfWeek(addDays(today, booking.maxDaysAhead ?? 60))}
-        />
-      )}
+      {flow}
 
       <footer className="mt-10 text-center text-xs text-slate-400">
         {[practice.phone, practice.email].filter(Boolean).join(" · ")}

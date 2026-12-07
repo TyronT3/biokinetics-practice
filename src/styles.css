@@ -1,12 +1,14 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand-50: #effaf8;
-  --color-brand-100: #d6f2ec;
-  --color-brand-500: #14907a;
-  --color-brand-600: #0f7564;
-  --color-brand-700: #0d5e51;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Practice brand: teal from corineswartbiokinetics.co.za */
+  --color-brand-50: #eef8f9;
+  --color-brand-100: #ddf4f6;
+  --color-brand-500: #3f8f96;
+  --color-brand-600: #357a80;
+  --color-brand-700: #2a6267;
+  --font-sans: "Open Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-heading: "Montserrat", ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
@@ -15,9 +17,15 @@
   }
   h1 {
     @apply text-2xl font-semibold text-slate-900;
+    font-family: var(--font-heading);
   }
   h2 {
     @apply text-lg font-semibold text-slate-900;
+    font-family: var(--font-heading);
+  }
+  /* Embedded in the practice website: let the host page's background show through. */
+  html.embed body {
+    @apply bg-transparent;
   }
   a {
     @apply text-brand-600 hover:underline;
